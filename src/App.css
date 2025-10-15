@@ -1,0 +1,281 @@
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  padding: 2rem;
+  text-align: center;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 2.5rem;
+}
+
+.app-header p {
+  margin: 0.5rem 0 0;
+  opacity: 0.9;
+}
+
+.app-main {
+  flex: 1;
+  max-width: 800px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+  width: 100%;
+}
+
+.login-section {
+  background: white;
+  border-radius: 12px;
+  padding: 3rem;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+  text-align: center;
+}
+
+.login-section h2 {
+  margin-top: 0;
+  color: #333;
+}
+
+.login-section p {
+  color: #666;
+  margin-bottom: 2rem;
+}
+
+.btn {
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.3s ease;
+  margin: 0.5rem;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.btn-secondary {
+  background: #f3f4f6;
+  color: #333;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: #e5e7eb;
+}
+
+.error-box {
+  background: #fee2e2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-top: 1rem;
+  text-align: left;
+}
+
+.error-box p {
+  margin: 0.5rem 0;
+  color: #991b1b;
+}
+
+.error-box .hint {
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  color: #7f1d1d;
+}
+
+.error-box code {
+  background: #fef2f2;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  font-family: 'Courier New', monospace;
+}
+
+.user-section {
+  background: white;
+  border-radius: 12px;
+  padding: 2rem;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+}
+
+.user-card h2 {
+  margin-top: 0;
+  color: #10b981;
+}
+
+.user-info {
+  background: #f9fafb;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin: 1.5rem 0;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.info-row:last-child {
+  border-bottom: none;
+}
+
+.info-row .label {
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.info-row .value {
+  color: #111827;
+}
+
+.info-row .party-id {
+  font-family: 'Courier New', monospace;
+  font-size: 0.875rem;
+  word-break: break-all;
+}
+
+.info-row .link {
+  color: #667eea;
+  text-decoration: none;
+}
+
+.info-row .link:hover {
+  text-decoration: underline;
+}
+
+.balance-info {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin: 1.5rem 0;
+  text-align: center;
+}
+
+.balance-info h3 {
+  margin-top: 0;
+  color: #92400e;
+}
+
+.balance-placeholder {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #78350f;
+  margin: 1rem 0;
+}
+
+.balance-info .hint {
+  font-size: 0.875rem;
+  color: #92400e;
+  margin-top: 1rem;
+}
+
+.wallet-link {
+  display: inline-block;
+  margin-top: 0.5rem;
+  color: #667eea;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.wallet-link:hover {
+  text-decoration: underline;
+}
+
+.app-footer {
+  background: #f9fafb;
+  padding: 2rem;
+  margin-top: 3rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.app-footer p {
+  margin: 0 0 1rem;
+  color: #6b7280;
+}
+
+.setup-steps {
+  max-width: 700px;
+  margin: 0 auto;
+  text-align: left;
+  color: #4b5563;
+}
+
+.setup-steps li {
+  margin: 0.5rem 0;
+  line-height: 1.6;
+}
+
+.setup-steps code {
+  background: #e5e7eb;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.875rem;
+}
+
+.setup-steps a {
+  color: #667eea;
+  text-decoration: none;
+}
+
+.setup-steps a:hover {
+  text-decoration: underline;
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-size: 1.5rem;
+  color: #667eea;
+}
+
+.info-box {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-top: 2rem;
+  text-align: left;
+}
+
+.info-box h3 {
+  margin-top: 0;
+  color: #1e40af;
+}
+
+.info-box ul {
+  list-style: none;
+  padding: 0;
+}
+
+.info-box li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #dbeafe;
+}
+
+.info-box li:last-child {
+  border-bottom: none;
+}
