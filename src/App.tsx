@@ -1,6 +1,7 @@
 import { useAuth0 } from '@auth0/auth0-react'
 import { useState, useEffect } from 'react'
 import './App.css'
+import TransactionHistory from './components/TransactionHistory'
 
 interface WalletInfo {
   partyId: string;
@@ -12,6 +13,7 @@ function App() {
   const [walletInfo, setWalletInfo] = useState<WalletInfo | null>(null);
   const [loadingBalance, setLoadingBalance] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [accessToken, setAccessToken] = useState<string | null>(null);
 
   const WALLET_URL = import.meta.env.VITE_WALLET_URL;
   const PARTY_HINT = import.meta.env.VITE_PARTY_HINT;
@@ -31,6 +33,7 @@ function App() {
     try {
       // Get Auth0 access token
       const token = await getAccessTokenSilently();
+      setAccessToken(token);
 
       console.log('Auth0 Token:', token);
       console.log('User:', user);
@@ -258,6 +261,13 @@ function App() {
                 🚪 Logout
               </button>
             </div>
+
+            {accessToken && (
+              <TransactionHistory
+                token={accessToken}
+                validatorApiUrl={VALIDATOR_API_URL}
+              />
+            )}
           </div>
         )}
       </main>
