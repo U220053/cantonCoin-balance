@@ -32,9 +32,11 @@ export default function TransactionHistory({ token, validatorApiUrl }: Transacti
       setError(errorMsg);
       console.error('Error loading transactions:', err);
 
-      // If API endpoint doesn't exist, show sample data for demonstration
-      if (errorMsg.includes('404') || errorMsg.includes('Not Found')) {
-        setError('Transaction history endpoint not available. Showing sample data for demonstration.');
+      // If API endpoint doesn't exist or isn't supported, show sample data for demonstration
+      if (errorMsg.includes('404') || errorMsg.includes('405') ||
+          errorMsg.includes('not available') || errorMsg.includes('not supported') ||
+          errorMsg.includes('Not Found') || errorMsg.includes('Method Not Allowed')) {
+        setError('Transaction history is not currently available from this Canton validator. Showing sample data for demonstration. To access full transaction history, use the Canton Ledger API directly.');
         setTransactions(generateSampleTransactions());
         setTotalTransactions(5);
       }

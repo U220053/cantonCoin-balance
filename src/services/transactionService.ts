@@ -29,23 +29,17 @@ export async function fetchTransactionHistory(
   pageSize: number = 10
 ): Promise<TransactionHistoryResponse> {
   try {
+    // Try to fetch transactions using GET method
+    // Note: Canton Network wallet APIs may not expose transaction history directly
     const transactionsUrl = `${validatorApiUrl}/wallet/transactions`;
-    console.log('Calling Transactions API (POST):', transactionsUrl);
-
-    const requestBody = {
-      page,
-      pageSize,
-    };
-
-    console.log('Request body:', requestBody);
+    console.log('Calling Transactions API (GET):', transactionsUrl);
 
     const response = await fetch(transactionsUrl, {
-      method: 'POST',
+      method: 'GET',
       headers: {
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(requestBody),
     });
 
     console.log('Transactions API Response Status:', response.status);
@@ -53,6 +47,14 @@ export async function fetchTransactionHistory(
     if (!response.ok) {
       const errorText = await response.text();
       console.error('Transactions API Error:', errorText);
+
+      // Provide more helpful error messages
+      if (response.status === 404) {
+        throw new Error('Transaction history endpoint not available in this Canton validator API');
+      } else if (response.status === 405) {
+        throw new Error('Transaction history retrieval not supported by this endpoint');
+      }
+
       throw new Error(`Transactions API returned ${response.status}: ${errorText}`);
     }
 
