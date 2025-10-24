@@ -29,15 +29,23 @@ export async function fetchTransactionHistory(
   pageSize: number = 10
 ): Promise<TransactionHistoryResponse> {
   try {
-    const transactionsUrl = `${validatorApiUrl}/wallet/transactions?page=${page}&pageSize=${pageSize}`;
-    console.log('Calling Transactions API:', transactionsUrl);
+    const transactionsUrl = `${validatorApiUrl}/wallet/transactions`;
+    console.log('Calling Transactions API (POST):', transactionsUrl);
+
+    const requestBody = {
+      page,
+      pageSize,
+    };
+
+    console.log('Request body:', requestBody);
 
     const response = await fetch(transactionsUrl, {
-      method: 'GET',
+      method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
+      body: JSON.stringify(requestBody),
     });
 
     console.log('Transactions API Response Status:', response.status);
@@ -217,7 +225,7 @@ function parseStatus(txData: any): Transaction['status'] {
  * Generate a unique transaction ID
  */
 function generateTxId(): string {
-  return `tx_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  return `tx_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
 }
 
 /**
