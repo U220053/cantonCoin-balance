@@ -152,13 +152,16 @@ function parseCantonTransaction(item: any): Transaction {
     }
   }
 
-  // Check subtype for lock/unlock
-  if (subtype.toLowerCase().includes('lock')) {
-    type = 'lock';
-    if (!description) description = `Locked ${amount}`;
-  } else if (subtype.toLowerCase().includes('unlock')) {
-    type = 'unlock';
-    if (!description) description = `Unlocked ${amount}`;
+  // Check subtype for lock/unlock (ensure subtype is a string first)
+  if (subtype && typeof subtype === 'string') {
+    const subtypeLower = subtype.toLowerCase();
+    if (subtypeLower.includes('lock')) {
+      type = 'lock';
+      if (!description) description = `Locked ${amount}`;
+    } else if (subtypeLower.includes('unlock')) {
+      type = 'unlock';
+      if (!description) description = `Unlocked ${amount}`;
+    }
   }
 
   return {
