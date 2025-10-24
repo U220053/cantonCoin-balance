@@ -26,20 +26,33 @@ export async function fetchTransactionHistory(
   token: string,
   validatorApiUrl: string,
   page: number = 1,
-  pageSize: number = 10
+  pageSize: number = 10,
+  beginAfterId?: string
 ): Promise<TransactionHistoryResponse> {
   try {
-    // Try to fetch transactions using GET method
-    // Note: Canton Network wallet APIs may not expose transaction history directly
+    // Canton Network uses POST /v0/wallet/transactions with specific parameters
     const transactionsUrl = `${validatorApiUrl}/wallet/transactions`;
-    console.log('Calling Transactions API (GET):', transactionsUrl);
+    console.log('Calling Canton Transactions API (POST):', transactionsUrl);
+
+    // Canton API uses page_size (snake_case) and cursor-based pagination
+    const requestBody: any = {
+      page_size: pageSize,
+    };
+
+    // Add cursor for pagination if provided
+    if (beginAfterId) {
+      requestBody.begin_after_id = beginAfterId;
+    }
+
+    console.log('Request body:', JSON.stringify(requestBody, null, 2));
 
     const response = await fetch(transactionsUrl, {
-      method: 'GET',
+      method: 'POST',
       headers: {
         'Authorization': `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
+      body: JSON.stringify(requestBody),
     });
 
     console.log('Transactions API Response Status:', response.status);
@@ -48,21 +61,22 @@ export async function fetchTransactionHistory(
       const errorText = await response.text();
       console.error('Transactions API Error:', errorText);
 
-      // Provide more helpful error messages
       if (response.status === 404) {
         throw new Error('Transaction history endpoint not available in this Canton validator API');
       } else if (response.status === 405) {
         throw new Error('Transaction history retrieval not supported by this endpoint');
+      } else if (response.status === 401 || response.status === 403) {
+        throw new Error('Authentication required to access transaction history');
       }
 
       throw new Error(`Transactions API returned ${response.status}: ${errorText}`);
     }
 
     const data = await response.json();
-    console.log('Transactions Data:', data);
+    console.log('Transactions Data:', JSON.stringify(data, null, 2));
 
     // Parse the response based on Canton Network API format
-    return parseTransactionResponse(data, page, pageSize);
+    return parseCantonTransactionResponse(data, page, pageSize);
   } catch (err) {
     console.error('Error fetching transaction history:', err);
     throw err;
@@ -70,46 +84,25 @@ export async function fetchTransactionHistory(
 }
 
 /**
- * Parse transaction response from Canton Network API
- * Handles different response formats
+ * Parse Canton Network specific transaction response
+ * Canton API returns: { items: [...] }
  */
-function parseTransactionResponse(
+function parseCantonTransactionResponse(
   data: any,
   page: number,
   pageSize: number
 ): TransactionHistoryResponse {
-  // If the API returns transactions directly
-  if (Array.isArray(data)) {
+  // Canton API returns { items: [...] }
+  if (data && data.items && Array.isArray(data.items)) {
     return {
-      transactions: data.map(parseTransaction),
-      total: data.length,
+      transactions: data.items.map(parseCantonTransaction),
+      total: data.items.length, // Canton uses cursor pagination, so total is items returned
       page,
       pageSize,
     };
   }
 
-  // If the API returns an object with transactions array
-  if (data.transactions && Array.isArray(data.transactions)) {
-    return {
-      transactions: data.transactions.map(parseTransaction),
-      total: data.total || data.transactions.length,
-      page: data.page || page,
-      pageSize: data.pageSize || pageSize,
-    };
-  }
-
-  // If the API returns items or results
-  if (data.items && Array.isArray(data.items)) {
-    return {
-      transactions: data.items.map(parseTransaction),
-      total: data.total || data.items.length,
-      page: data.page || page,
-      pageSize: data.pageSize || pageSize,
-    };
-  }
-
-  // If no transactions found, return empty array
-  console.warn('Unexpected transaction response format:', data);
+  console.warn('Unexpected Canton transaction response format:', data);
   return {
     transactions: [],
     total: 0,
@@ -118,110 +111,67 @@ function parseTransactionResponse(
   };
 }
 
+
 /**
- * Parse individual transaction from Canton Network format
+ * Parse Canton-specific transaction item
+ * Canton returns items with transaction_type: "transfer" | "balance_change" | "notification" | "unknown"
  */
-function parseTransaction(txData: any): Transaction {
-  // Extract transaction details based on Canton Network format
-  const id = txData.id || txData.transaction_id || txData.txId || generateTxId();
-  const type = determineTransactionType(txData);
-  const amount = parseAmount(txData);
-  const timestamp = parseTimestamp(txData);
-  const status = parseStatus(txData);
-  const counterparty = txData.counterparty || txData.to || txData.from || undefined;
-  const description = txData.description || txData.memo || generateDescription(type, amount);
+function parseCantonTransaction(item: any): Transaction {
+  const id = item.event_id || generateTxId();
+  const timestamp = item.date || new Date().toISOString();
+  const transactionType = item.transaction_type || 'unknown';
+  const subtype = item.transaction_subtype || '';
+
+  // Determine our app's transaction type based on Canton's transaction_type
+  let type: Transaction['type'] = 'send';
+  let amount = '0.00 CC';
+  let counterparty: string | undefined;
+  let description = item.description || '';
+
+  if (transactionType === 'transfer' && item.sender && item.receivers) {
+    // Transfer transaction
+    if (item.sender.amount) {
+      const amountValue = parseFloat(item.sender.amount);
+      amount = `${Math.abs(amountValue).toFixed(2)} CC`;
+      type = 'send';
+      counterparty = item.receivers[0]?.party;
+      if (!description) {
+        description = `Sent ${amount} to ${item.receivers.length} receiver(s)`;
+      }
+    }
+  } else if (transactionType === 'balance_change' && item.receivers) {
+    // Balance change (typically receive)
+    if (item.receivers && item.receivers.length > 0) {
+      const amountValue = parseFloat(item.receivers[0].amount || '0');
+      amount = `${Math.abs(amountValue).toFixed(2)} CC`;
+      type = amountValue > 0 ? 'receive' : 'send';
+      counterparty = item.receivers[0]?.party;
+      if (!description) {
+        description = amountValue > 0 ? `Received ${amount}` : `Balance change: ${amount}`;
+      }
+    }
+  }
+
+  // Check subtype for lock/unlock
+  if (subtype.toLowerCase().includes('lock')) {
+    type = 'lock';
+    if (!description) description = `Locked ${amount}`;
+  } else if (subtype.toLowerCase().includes('unlock')) {
+    type = 'unlock';
+    if (!description) description = `Unlocked ${amount}`;
+  }
 
   return {
     id,
     type,
     amount,
     timestamp,
-    status,
+    status: 'completed', // Canton only returns completed transactions
     counterparty,
     description,
   };
 }
 
-/**
- * Determine transaction type from Canton Network transaction data
- */
-function determineTransactionType(txData: any): Transaction['type'] {
-  if (txData.type) {
-    const typeStr = txData.type.toLowerCase();
-    if (typeStr.includes('send') || typeStr.includes('transfer_out')) return 'send';
-    if (typeStr.includes('receive') || typeStr.includes('transfer_in')) return 'receive';
-    if (typeStr.includes('lock')) return 'lock';
-    if (typeStr.includes('unlock')) return 'unlock';
-  }
-
-  // Infer type from amount sign
-  if (txData.amount) {
-    const amount = parseFloat(txData.amount);
-    if (amount < 0) return 'send';
-    if (amount > 0) return 'receive';
-  }
-
-  return 'send'; // Default
-}
-
-/**
- * Parse amount from various formats
- */
-function parseAmount(txData: any): string {
-  if (txData.amount !== undefined) {
-    const amount = Math.abs(parseFloat(txData.amount));
-    return `${amount.toFixed(2)} CC`;
-  }
-
-  if (txData.value !== undefined) {
-    const amount = Math.abs(parseFloat(txData.value));
-    return `${amount.toFixed(2)} CC`;
-  }
-
-  if (txData.quantity !== undefined) {
-    const amount = Math.abs(parseFloat(txData.quantity));
-    return `${amount.toFixed(2)} CC`;
-  }
-
-  return '0.00 CC';
-}
-
-/**
- * Parse timestamp from various formats
- */
-function parseTimestamp(txData: any): string {
-  if (txData.timestamp) {
-    return new Date(txData.timestamp).toISOString();
-  }
-
-  if (txData.created_at) {
-    return new Date(txData.created_at).toISOString();
-  }
-
-  if (txData.time) {
-    return new Date(txData.time).toISOString();
-  }
-
-  if (txData.date) {
-    return new Date(txData.date).toISOString();
-  }
-
-  return new Date().toISOString(); // Fallback to now
-}
-
-/**
- * Parse transaction status
- */
-function parseStatus(txData: any): Transaction['status'] {
-  if (txData.status) {
-    const statusStr = txData.status.toLowerCase();
-    if (statusStr.includes('complete') || statusStr.includes('success')) return 'completed';
-    if (statusStr.includes('pending') || statusStr.includes('processing')) return 'pending';
-    if (statusStr.includes('fail') || statusStr.includes('error')) return 'failed';
-  }
-
-  return 'completed'; // Default
-}
 
 /**
  * Generate a unique transaction ID
@@ -230,20 +180,3 @@ function generateTxId(): string {
   return `tx_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
 }
 
-/**
- * Generate a description based on transaction type and amount
- */
-function generateDescription(type: Transaction['type'], amount: string): string {
-  switch (type) {
-    case 'send':
-      return `Sent ${amount}`;
-    case 'receive':
-      return `Received ${amount}`;
-    case 'lock':
-      return `Locked ${amount}`;
-    case 'unlock':
-      return `Unlocked ${amount}`;
-    default:
-      return `Transaction of ${amount}`;
-  }
-}
